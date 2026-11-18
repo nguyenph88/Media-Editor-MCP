@@ -40,14 +40,23 @@ def analysis_health() -> dict[str, Any]:
 
 
 @mcp.tool()
-def detect_beats(file_path: str, include_downbeats: bool = True) -> dict[str, Any]:
+def detect_beats(
+    file_path: str,
+    include_downbeats: bool = True,
+    start_seconds: float | None = None,
+    end_seconds: float | None = None,
+) -> dict[str, Any]:
     """Detect musical beats in an audio (or video) file.
 
     Returns beat times and downbeat times (bar starts) in seconds, plus BPM.
     Works on mp3/wav/m4a/mp4 etc. First-ever call downloads the beat model.
     Use downbeats for cutting on bars (typical for reels), beats for faster cuts.
+    start_seconds/end_seconds analyze only that source window (much faster on a
+    long file when the timeline uses part of it); returned times stay in SOURCE
+    seconds either way.
     """
-    wav = decode_to_wav(file_path)
+    wav = decode_to_wav(file_path, start=start_seconds, end=end_seconds)
+    offset = start_seconds or 0.0
     try:
         engine = "beat_this"
         try:
@@ -57,6 +66,8 @@ def detect_beats(file_path: str, include_downbeats: bool = True) -> dict[str, An
             engine = "librosa"
             _, beats = detect_beats_librosa(wav)
             downbeats = beats[::4]  # assume 4/4 from the first detected beat
+        beats = [b + offset for b in beats]
+        downbeats = [d + offset for d in downbeats]
         return {
             "engine": engine,
             "bpm": bpm_from_beats(beats),

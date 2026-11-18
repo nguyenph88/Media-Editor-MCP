@@ -105,7 +105,7 @@ set params on every clip — the engine behind /pp-color-grade),
 `probe_effects` (read-only API-surface discovery).
 
 **media-analysis** (9): `analysis_health`, `detect_beats` (beats + downbeats + BPM,
-any media format), `find_best_moments` (ranked most-interesting windows per clip —
+any media format; optional `start_seconds`/`end_seconds` to analyze only the used window), `find_best_moments` (ranked most-interesting windows per clip —
 motion 35% / sharpness 25% / faces 25% / exposure 15%; faces via YuNet on
 aspect-preserved frames, model lazy-downloads like the others; also returns absolute
 `activityMotion`/`activitySharpness` for cross-clip ranking; ~2s per clip),

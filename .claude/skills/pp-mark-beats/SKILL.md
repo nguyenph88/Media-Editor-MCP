@@ -15,7 +15,8 @@ Detect beats of the music on A1 and drop a marker at each one on the timeline ru
 2. `get_audio_clips` with `audioTrackIndex: 0` (A1) — gives each clip's `startSeconds`, `endSeconds`, and `mediaPath`.
    - No clips on A1 → tell the user and stop.
    - Multiple clips on A1 → process each one (detect on its own media file, offset per clip).
-3. `detect_beats` on each clip's `mediaPath` → `beats` + `downbeats` (in SOURCE time).
+   - The user may name another track ("audio on A2") → use that index (A2 = 1).
+3. `detect_beats` on each clip's `mediaPath` with `start_seconds: clip.inSeconds`, `end_seconds: clip.outSeconds` → `beats` + `downbeats` (still in SOURCE time). Analyzing only the used window matters: a full 6-min file took minutes for a 3-min clip. Skip the window args only if in/out are `null`.
 4. Map source beat times → timeline, using the clip's source trim points:
    - `get_audio_clips` returns `inSeconds`/`outSeconds` (the clip's source in/out points). A clip trimmed at the head has `inSeconds > 0`.
    - `timelineTime = clip.startSeconds + (beatTime - clip.inSeconds)`.

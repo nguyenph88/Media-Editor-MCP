@@ -20,16 +20,31 @@ def _ffmpeg_exe() -> str:
     return imageio_ffmpeg.get_ffmpeg_exe()
 
 
-def decode_to_wav(src: str, sample_rate: int = 22050) -> str:
-    """Decode any audio/video file to a temp mono WAV. Returns the temp path."""
+def decode_to_wav(
+    src: str,
+    sample_rate: int = 22050,
+    start: float | None = None,
+    end: float | None = None,
+) -> str:
+    """Decode any audio/video file to a temp mono WAV. Returns the temp path.
+
+    start/end (source seconds) decode only that window; times in the WAV are
+    then relative to `start`.
+    """
     src_path = Path(src)
     if not src_path.exists():
         raise FileNotFoundError(f"File not found: {src}")
     out = tempfile.NamedTemporaryFile(suffix=".wav", delete=False)
     out.close()
+    window: list[str] = []
+    if start:
+        window += ["-ss", f"{start:.3f}"]
+    if end is not None:
+        window += ["-t", f"{end - (start or 0):.3f}"]
     cmd = [
         _ffmpeg_exe(),
         "-y",
+        *window,
         "-i",
         str(src_path),
         "-vn",
@@ -39,7 +54,8 @@ def decode_to_wav(src: str, sample_rate: int = 22050) -> str:
         str(sample_rate),
         out.name,
     ]
-    proc = subprocess.run(cmd, capture_output=True, text=True)
+    # utf-8: ffmpeg echoes non-ASCII paths (Vietnamese titles) and cp1252 chokes on them
+    proc = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace")
     if proc.returncode != 0:
         Path(out.name).unlink(missing_ok=True)
         tail = (proc.stderr or "")[-500:]
